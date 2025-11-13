@@ -1,66 +1,84 @@
-import Image from "next/image";
-import styles from "./page.module.css";
 
+import { api } from "@/services/api";
+import { cookies } from "next/headers";
+import Image from "next/image";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import logoImg from "../../public/logo.svg";
+import styles from "./page.module.scss";
 export default function Home() {
+
+  async function handleLogin(formData: FormData) {
+    "use server"
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+
+    if(email === "" || password === "") {
+        console.log("Preencha todos os campos");
+        return;
+    }
+    console.log(email, password);
+    try {
+      const response = await api.post("/session", {
+         email: email,
+         password: password
+     })
+     console.log(response.data);
+     
+     if(response.data.auth.token === null) {
+        return;
+     }
+      
+      const expressTime= 60 * 60 * 24 * 30* 1000;
+      const cookieStore = await cookies();
+      cookieStore.set("session", response.data.auth.token,{
+        maxAge: expressTime,
+        secure:process.env.NODE_ENV === "production",
+        httpOnly: false
+     });
+
+        
+    }catch (error) {
+        console.log(error);
+        return;
+    }
+    redirect("/dashboard")
+  }
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <>
+      <div className={styles.containerCenter}>
+        <Image 
+          src={logoImg} 
+          alt="logo da pizzaria" 
         />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <section className={styles.login}>
+          <form action={handleLogin}>
+            <input 
+              type="email" 
+              required
+              placeholder="Digite seu email"
+              name="email"
+              className={styles.input}
+            /> 
+            <input 
+              type="password"
+              required
+              placeholder="************"
+              name="password"
+              className={styles.input}
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <button type="submit" className={styles.button}>
+              Entrar
+            </button>
+          </form>
+          <Link href="/signup" className={styles.text}>
+            Ainda não possui uma conta? Cadastre-se
+          </Link>
+        </section>
+      </div>
+     
+     
+    </>
   );
 }
